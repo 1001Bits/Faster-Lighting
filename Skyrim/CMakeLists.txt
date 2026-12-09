@@ -31,7 +31,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 set(NAME "FasterLighting")
-set(VERSION 1.0.0)
+set(VERSION 1.0.1)
 
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
   message(FATAL_ERROR "In-source builds are not allowed.")

@@ -11,4 +11,7 @@ bool Available() noexcept;
 // Shared master toggle state between SKSE Menu Framework and FLICK.
 bool MasterEnabled() noexcept;
 void SetMasterEnabled(bool on);
+// Called when Faster Lighting stands down completely alongside Community Shaders / Open Shaders.
+void MarkCommunityShadersDetected() noexcept;
+bool CommunityShadersDetected() noexcept;
 }  // namespace fl::menu

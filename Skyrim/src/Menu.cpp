@@ -22,6 +22,7 @@ namespace fl::menu {
 namespace {
 bool smfAvailable = false;
 bool flickAvailable = false;
+bool csDetected = false;
 bool masterOn = true;
 Settings savedOnState{};
 
@@ -61,6 +62,11 @@ void __stdcall Render() {
     auto& s = MutableSettings();
 
     ImGui::SeparatorText("Faster Lighting");
+    if (csDetected) {
+        ImGui::TextWrapped("Community Shaders / Open Shaders detected. Faster Lighting has automatically stepped back because "
+                           "Community Shaders already handles volumetric lighting and point-light optimization.");
+        return;
+    }
     if (!s.enabled) {
         ImGui::TextWrapped("Faster Lighting is turned off in FasterLighting.ini. Enable it below and restart the game.");
         static bool queuedEnable = false;
@@ -154,4 +160,6 @@ void MarkFlickAvailable() noexcept { flickAvailable = true; }
 bool Available() noexcept { return smfAvailable || flickAvailable; }
 bool MasterEnabled() noexcept { return masterOn; }
 void SetMasterEnabled(bool on) { SetMaster(on); }
+void MarkCommunityShadersDetected() noexcept { csDetected = true; }
+bool CommunityShadersDetected() noexcept { return csDetected; }
 }  // namespace fl::menu

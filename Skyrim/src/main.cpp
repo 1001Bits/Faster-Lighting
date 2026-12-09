@@ -38,7 +38,16 @@
 #include "VolumeBlur.h"
 #include "VolumeSum.h"
 
+#include <Windows.h>
+
 namespace {
+bool standingDownForCS = false;
+
+bool CommunityShadersLoaded() noexcept {
+    return GetModuleHandleW(L"CommunityShaders.dll") != nullptr || GetModuleHandleW(L"OpenShaders.dll") != nullptr ||
+           GetModuleHandleW(L"BottledShaders.dll") != nullptr || GetModuleHandleW(L"CommunityShadersExtended.dll") != nullptr;
+}
+
 bool SupportedRuntime() {
     const auto version = REL::Module::get().version();
     if (REL::Module::IsVR()) return version == REL::Version(1, 4, 15, 0);
@@ -56,6 +65,13 @@ void OnMessage(SKSE::MessagingInterface::Message* a_message) {
                 logger::info("Enabled=0: nothing installed");
                 break;
             }
+            if (CommunityShadersLoaded() && !fl::GetSettings().census) {
+                standingDownForCS = true;
+                fl::menu::MarkCommunityShadersDetected();
+                logger::info("Community Shaders / Open Shaders detected: standing down completely (no hooks installed) because "
+                             "Community Shaders already handles volumetric lighting and point-light optimization");
+                break;
+            }
             SKSE::AllocTrampoline(1024);
             // Another plugin already on the per-frame call (Open Shaders' attach gate, SPS's throttle): HookCall refuses and logs.
             fl::linking::Install();
@@ -64,7 +80,7 @@ void OnMessage(SKSE::MessagingInterface::Message* a_message) {
             fl::volume::Install(false);
             break;
         case SKSE::MessagingInterface::kDataLoaded:
-            if (fl::GetSettings().enabled) {
+            if (fl::GetSettings().enabled && !standingDownForCS) {
                 fl::frames::Install();
                 fl::lab::Register();
             }

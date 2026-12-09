@@ -410,7 +410,8 @@ bool OthersSumTheVolumeImpl() {
                       : REL::Module::IsVR() ? REL::Offset(0x131B590).address() + 0xA4
                                             : REL::Offset(0x12DC3A0).address() + 0xA4;
         const auto* code = reinterpret_cast<const std::uint8_t*>(at);
-        const bool module = GetModuleHandleW(L"CommunityShaders.dll") != nullptr;
+        const bool module = GetModuleHandleW(L"CommunityShaders.dll") != nullptr || GetModuleHandleW(L"OpenShaders.dll") != nullptr ||
+                            GetModuleHandleW(L"BottledShaders.dll") != nullptr || GetModuleHandleW(L"CommunityShadersExtended.dll") != nullptr;
         const bool patched = code[0] != 0xFF || code[1] != 0x50 || code[2] != 0x10;
         if (module || patched)
             logger::info("Volumetric single-pass sum: off, another plugin already sums the volume in one dispatch ({})",
@@ -525,6 +526,11 @@ void SumThunk(void* descriptor, void* b) {
 // UAV 0 and returns. A 5-byte jump there leads to a stub: rcx = descriptor (rbx), call SumInline; handled: jump to the
 // end; otherwise redo "mov edi, 1" and continue into the loop.
 bool InstallInline() {
+    if (GetModuleHandleW(L"CommunityShaders.dll") != nullptr || GetModuleHandleW(L"OpenShaders.dll") != nullptr ||
+        GetModuleHandleW(L"BottledShaders.dll") != nullptr || GetModuleHandleW(L"CommunityShadersExtended.dll") != nullptr) {
+        logger::info("Volumetric single-pass sum: skipped inline patch because Community Shaders / Open Shaders is loaded");
+        return false;
+    }
     const auto render = REL::ID(107023).address();
     const auto at = render + 0x394, end = render + 0x4AF;
     const auto* code = reinterpret_cast<const std::uint8_t*>(at);

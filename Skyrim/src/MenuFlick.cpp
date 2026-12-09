@@ -48,6 +48,11 @@ public:
         auto& s = MutableSettings();
 
         FUCK::Header("General");
+        if (CommunityShadersDetected()) {
+            FUCK::TextWrapped("Community Shaders / Open Shaders detected. Faster Lighting has automatically stepped back because "
+                              "Community Shaders already handles volumetric lighting and point-light optimization.");
+            return;
+        }
         if (!s.enabled) {
             FUCK::TextWrapped("Faster Lighting is turned off in FasterLighting.ini. Enable it below and restart the game.");
             static bool queuedEnable = false;
