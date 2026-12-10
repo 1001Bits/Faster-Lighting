@@ -1,0 +1,51 @@
+{
+  "modName": "FasterLighting",
+  "displayName": "Faster Lighting",
+  "minMcmVersion": 2,
+  "content": [
+    {
+      "type": "section",
+      "text": "General"
+    },
+    {
+      "id": "bEnabled:General",
+      "text": "Enable Faster Lighting",
+      "type": "switcher",
+      "help": "Turns all Faster Lighting optimizations on or off right away.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "section",
+      "text": "Optimizations"
+    },
+    {
+      "id": "bFusedPass:TiledLighting",
+      "text": "Faster Tiled Lighting",
+      "type": "switcher",
+      "help": "Combines Fallout 4's three-pass tiled point-light pass into one faster pass.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bFastBlur:AmbientOcclusion",
+      "text": "Faster Ambient Occlusion Blur",
+      "type": "switcher",
+      "help": "Combines Fallout 4's two-pass SAO blur into one faster pass.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bEveryOtherFrame:Volumetric",
+      "text": "God Rays Every Other Frame",
+      "type": "switcher",
+      "help": "Updates the god-ray volume every other frame and reuses it through temporal bilateral upsampling in between.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}

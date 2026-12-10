@@ -1,0 +1,7 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "faster-lighting-fo4",
+  "version-semver": "1.0.0",
+  "dependencies": ["args", "rapidcsv", "rsm-mmio", "spdlog", "xbyak"],
+  "builtin-baseline": "4cfabe769eaceb209ea37267e8c50c43b86a4a7b"
+}
