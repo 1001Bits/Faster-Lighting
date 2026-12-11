@@ -41,7 +41,7 @@
 
 namespace {
 // One version for F4SEPlugin_Query (read by the 1.10.163 extender) and F4SEPlugin_Version (read by the later ones).
-constexpr REL::Version kPluginVersion{1, 0, 0, 0};
+constexpr REL::Version kPluginVersion{1, 0, 1, 0};
 
 const wchar_t* DetectShaderFramework() noexcept {
     static constexpr const wchar_t* kMods[] = {
