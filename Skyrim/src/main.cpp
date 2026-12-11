@@ -39,13 +39,62 @@
 #include "VolumeSum.h"
 
 #include <Windows.h>
+#include <vector>
+
+#pragma comment(lib, "version.lib")
 
 namespace {
 bool standingDownForCS = false;
 
-bool CommunityShadersLoaded() noexcept {
-    return GetModuleHandleW(L"CommunityShaders.dll") != nullptr || GetModuleHandleW(L"OpenShaders.dll") != nullptr ||
-           GetModuleHandleW(L"BottledShaders.dll") != nullptr || GetModuleHandleW(L"CommunityShadersExtended.dll") != nullptr;
+bool ReadModuleVersion(HMODULE mod, std::uint32_t& major, std::uint32_t& minor, std::uint32_t& patch) noexcept {
+    wchar_t path[MAX_PATH]{};
+    const DWORD len = GetModuleFileNameW(mod, path, MAX_PATH);
+    if (len > 0 && len < MAX_PATH) {
+        DWORD dummy = 0;
+        const DWORD sz = GetFileVersionInfoSizeW(path, &dummy);
+        if (sz > 0) {
+            std::vector<std::uint8_t> buf(sz);
+            if (GetFileVersionInfoW(path, 0, sz, buf.data())) {
+                VS_FIXEDFILEINFO* ffi = nullptr;
+                UINT ffiLen = 0;
+                if (VerQueryValueW(buf.data(), L"\\", reinterpret_cast<void**>(&ffi), &ffiLen) && ffi && ffiLen >= sizeof(VS_FIXEDFILEINFO)) {
+                    major = HIWORD(ffi->dwFileVersionMS);
+                    minor = LOWORD(ffi->dwFileVersionMS);
+                    patch = HIWORD(ffi->dwFileVersionLS);
+                    return true;
+                }
+            }
+        }
+    }
+    if (const auto* data = reinterpret_cast<const SKSE::PluginVersionData*>(GetProcAddress(mod, "SKSEPlugin_Version"))) {
+        const auto v = REL::Version::unpack(data->pluginVersion);
+        major = v.major();
+        minor = v.minor();
+        patch = v.patch();
+        return true;
+    }
+    return false;
+}
+
+bool ShouldStandDownForShaderFramework() noexcept {
+    if (GetModuleHandleW(L"OpenShaders.dll") != nullptr || GetModuleHandleW(L"BottledShaders.dll") != nullptr ||
+        GetModuleHandleW(L"CommunityShadersExtended.dll") != nullptr) {
+        return true;
+    }
+    if (HMODULE cs = GetModuleHandleW(L"CommunityShaders.dll")) {
+        std::uint32_t maj = 0, min = 0, pat = 0;
+        if (ReadModuleVersion(cs, maj, min, pat)) {
+            if (maj == 0) {
+                logger::info("Community Shaders {}.{}.{} detected (< 1.0): keeping volumetric lighting and dead-light optimizations active",
+                             maj, min, pat);
+                return false;
+            }
+            logger::info("Community Shaders {}.{}.{} detected (>= 1.0): standing down completely (no hooks installed)", maj, min, pat);
+            return true;
+        }
+        return true;
+    }
+    return false;
 }
 
 bool SupportedRuntime() {
@@ -65,11 +114,11 @@ void OnMessage(SKSE::MessagingInterface::Message* a_message) {
                 logger::info("Enabled=0: nothing installed");
                 break;
             }
-            if (CommunityShadersLoaded() && !fl::GetSettings().census) {
+            if (ShouldStandDownForShaderFramework() && !fl::GetSettings().census) {
                 standingDownForCS = true;
                 fl::menu::MarkCommunityShadersDetected();
-                logger::info("Community Shaders / Open Shaders detected: standing down completely (no hooks installed) because "
-                             "Community Shaders already handles volumetric lighting and point-light optimization");
+                logger::info("Community Shaders (>= 1.0) / Open Shaders detected: standing down completely (no hooks installed) because "
+                             "it already handles volumetric lighting and point-light optimization");
                 break;
             }
             SKSE::AllocTrampoline(1024);

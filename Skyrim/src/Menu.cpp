@@ -82,24 +82,24 @@ void __stdcall Render() {
 
     if (!masterOn) ImGui::BeginDisabled();
 
-    ImGui::SeparatorText("God Rays (Volumetric Lighting)");
+    ImGui::SeparatorText("Volumetric Lighting");
     const bool othersSum = volume::OthersSumTheVolume();
     if (othersSum) {
-        ImGui::TextDisabled("Community Shaders / Open Shaders handles the main god-ray pass; faster blur stays active.");
+        ImGui::TextDisabled("Community Shaders / Open Shaders handles volumetric raymarching; fused blur stays active.");
     } else {
         bool singlePass = s.volumetricSinglePassSum != 0;
         if (volume::Installed()) {
-            if (ImGui::Checkbox("Faster god rays", &singlePass)) {
+            if (ImGui::Checkbox("Single-Pass Volumetric Raymarch", &singlePass)) {
                 s.volumetricSinglePassSum = singlePass ? 1 : 0;
                 SaveSetting(L"Volumetric", L"SinglePassSum", singlePass ? L"1" : L"0");
             }
-            ImGui::TextDisabled("Combines Skyrim's god-ray passes into a single faster pass with the same look.");
+            ImGui::TextDisabled("Fuses volumetric density generation and front-to-back summation into one compute pass.");
         }
 
         if (!REL::Module::IsVR() && census::VolumetricInstalled()) {
             static constexpr const char* kEveryLabels[]{"Every frame", "Every 2nd frame (recommended)", "Every 3rd frame", "Every 4th frame"};
             const int currentIdx = std::clamp(static_cast<int>(s.volumetricEvery) - 1, 0, 3);
-            if (ImGui::BeginCombo("God-ray update rate", kEveryLabels[currentIdx])) {
+            if (ImGui::BeginCombo("Volumetric Update Cadence", kEveryLabels[currentIdx])) {
                 for (int i = 0; i < 4; ++i) {
                     const bool selected = i == currentIdx;
                     if (ImGui::Selectable(kEveryLabels[i], selected) && !selected) {
@@ -110,37 +110,37 @@ void __stdcall Render() {
                 }
                 ImGui::EndCombo();
             }
-            ImGui::TextDisabled("Updates god rays every few frames and blends them in between for extra GPU savings.");
+            ImGui::TextDisabled("Rebuilds the 3D volumetric lighting volume every N frames with temporal reprojection in between.");
         }
     }
 
     if (blur::Installed() && census::FilterInstalled()) {
         bool fastBlur = s.volumetricFastBlur;
-        if (ImGui::Checkbox("Faster god-ray blur", &fastBlur)) {
+        if (ImGui::Checkbox("Fused Volumetric Blur", &fastBlur)) {
             s.volumetricFastBlur = fastBlur;
             SaveSetting(L"Volumetric", L"FastBlur", fastBlur ? L"1" : L"0");
         }
-        ImGui::TextDisabled("Replaces the slow two-pass god-ray blur with one faster pass.");
+        ImGui::TextDisabled("Replaces the two-pass H/V volumetric blur with a single 2D groupshared compute pass.");
     }
 
     ImGui::SeparatorText("Point Lights");
     if (census::LodInstalled()) {
         bool dead = s.detailDeadLights;
-        if (ImGui::Checkbox("Remove dead lights", &dead)) {
+        if (ImGui::Checkbox("Dead Light Culling", &dead)) {
             s.detailDeadLights = dead;
             if (!dead) detail::Reset();
             SaveSetting(L"LightDetail", L"DeadLights", dead ? L"1" : L"0");
         }
-        ImGui::TextDisabled("Skips point lights that have faded out, are pitch black, or have zero radius.");
+        ImGui::TextDisabled("Removes zero-radius, black, and faded-out point lights from active light lists.");
     }
 
     if (census::PointLightsInstalled()) {
         bool compact = s.detailCompactZeroLights;
-        if (ImGui::Checkbox("Clean up lit draws", &compact)) {
+        if (ImGui::Checkbox("Zero-Weight Light Compaction", &compact)) {
             s.detailCompactZeroLights = compact;
             SaveSetting(L"LightDetail", L"CompactZeroLights", compact ? L"1" : L"0");
         }
-        ImGui::TextDisabled("Strips leftover faded-out point lights from objects before they render.");
+        ImGui::TextDisabled("Compacts zero-weight point lights out of each draw's shader constants before rendering.");
     }
 
     if (!masterOn) ImGui::EndDisabled();

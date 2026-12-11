@@ -70,59 +70,59 @@ public:
         if (!masterOn) FUCK::BeginDisabled(true);
 
         FUCK::Spacing();
-        FUCK::Header("God Rays (Volumetric Lighting)");
+        FUCK::Header("Volumetric Lighting");
         const bool othersSum = volume::OthersSumTheVolume();
         if (othersSum) {
-            FUCK::TextDisabled("Community Shaders / Open Shaders handles the main god-ray pass; faster blur stays active.");
+            FUCK::TextDisabled("Community Shaders / Open Shaders handles volumetric raymarching; fused blur stays active.");
         } else {
             bool singlePass = s.volumetricSinglePassSum != 0;
             if (volume::Installed()) {
-                if (FUCK::ToggleButton("Faster god rays", &singlePass)) {
+                if (FUCK::ToggleButton("Single-Pass Volumetric Raymarch", &singlePass)) {
                     s.volumetricSinglePassSum = singlePass ? 1 : 0;
                     SaveSetting(L"Volumetric", L"SinglePassSum", singlePass ? L"1" : L"0");
                 }
-                FUCK::SetTooltip("Combines Skyrim's god-ray passes into a single faster pass with the same look.");
+                FUCK::SetTooltip("Fuses volumetric density generation and front-to-back summation into one compute pass.");
             }
 
             if (!REL::Module::IsVR() && census::VolumetricInstalled()) {
                 static constexpr const char* kEveryLabels[]{"Every frame", "Every 2nd frame (recommended)", "Every 3rd frame", "Every 4th frame"};
                 int currentIdx = std::clamp(static_cast<int>(s.volumetricEvery) - 1, 0, 3);
-                if (FUCK::Combo("God-ray update rate", &currentIdx, kEveryLabels, 4)) {
+                if (FUCK::Combo("Volumetric Update Cadence", &currentIdx, kEveryLabels, 4)) {
                     s.volumetricEvery = static_cast<std::uint32_t>(currentIdx + 1);
                     SaveSetting(L"Volumetric", L"UpdateEveryNthFrame", std::to_wstring(s.volumetricEvery).c_str());
                 }
-                FUCK::SetTooltip("Updates god rays every few frames and blends them in between for extra GPU savings.");
+                FUCK::SetTooltip("Rebuilds the 3D volumetric lighting volume every N frames with temporal reprojection in between.");
             }
         }
 
         if (blur::Installed() && census::FilterInstalled()) {
             bool fastBlur = s.volumetricFastBlur;
-            if (FUCK::ToggleButton("Faster god-ray blur", &fastBlur)) {
+            if (FUCK::ToggleButton("Fused Volumetric Blur", &fastBlur)) {
                 s.volumetricFastBlur = fastBlur;
                 SaveSetting(L"Volumetric", L"FastBlur", fastBlur ? L"1" : L"0");
             }
-            FUCK::SetTooltip("Replaces the slow two-pass god-ray blur with one faster pass.");
+            FUCK::SetTooltip("Replaces the two-pass H/V volumetric blur with a single 2D groupshared compute pass.");
         }
 
         FUCK::Spacing();
         FUCK::Header("Point Lights");
         if (census::LodInstalled()) {
             bool dead = s.detailDeadLights;
-            if (FUCK::ToggleButton("Remove dead lights", &dead)) {
+            if (FUCK::ToggleButton("Dead Light Culling", &dead)) {
                 s.detailDeadLights = dead;
                 if (!dead) detail::Reset();
                 SaveSetting(L"LightDetail", L"DeadLights", dead ? L"1" : L"0");
             }
-            FUCK::SetTooltip("Skips point lights that have faded out, are pitch black, or have zero radius.");
+            FUCK::SetTooltip("Removes zero-radius, black, and faded-out point lights from active light lists.");
         }
 
         if (census::PointLightsInstalled()) {
             bool compact = s.detailCompactZeroLights;
-            if (FUCK::ToggleButton("Clean up lit draws", &compact)) {
+            if (FUCK::ToggleButton("Zero-Weight Light Compaction", &compact)) {
                 s.detailCompactZeroLights = compact;
                 SaveSetting(L"LightDetail", L"CompactZeroLights", compact ? L"1" : L"0");
             }
-            FUCK::SetTooltip("Strips leftover faded-out point lights from objects before they render.");
+            FUCK::SetTooltip("Compacts zero-weight point lights out of each draw's shader constants before rendering.");
         }
 
         if (!masterOn) FUCK::EndDisabled();
