@@ -77,22 +77,22 @@ void __stdcall RenderPage() {
 
     if (tiled::Installed()) {
         bool v = s.fusedTiledLighting;
-        if (api.checkbox("Faster Tiled Lighting", &v)) {
+        if (api.checkbox("Single-Pass 2.5D Tiled Lighting", &v)) {
             s.fusedTiledLighting = v;
             changed = true;
         }
-        Tooltip("Combines Fallout 4's three-pass tiled lighting into one faster pass.");
-        if (api.textDisabled) api.textDisabled("Single-pass 2.5D tiled deferred lighting.");
+        Tooltip("Fuses Fallout 4's three-pass tiled deferred lighting (depth bounds, tile cull, shade) into one compute pass.");
+        if (api.textDisabled) api.textDisabled("Fused depth bounds, 2.5D tile culling, and shading pass.");
     }
 
     if (saoblur::Installed()) {
         bool v = s.fastSAOBlur;
-        if (api.checkbox("Faster Ambient Occlusion Blur", &v)) {
+        if (api.checkbox("Fused Bilateral SAO Blur", &v)) {
             s.fastSAOBlur = v;
             changed = true;
         }
-        Tooltip("Combines Fallout 4's two-pass SAO blur into one faster pass.");
-        if (api.textDisabled) api.textDisabled("Fused 2D groupshared bilateral SAO blur.");
+        Tooltip("Fuses Fallout 4's two-pass H/V SAO blur into a single 2D groupshared compute pass.");
+        if (api.textDisabled) api.textDisabled("Single-pass 2D groupshared bilateral SAO blur.");
     }
 
     if (!tiled::Installed() && !saoblur::Installed() && api.textDisabled) {
@@ -101,12 +101,12 @@ void __stdcall RenderPage() {
 
     if (godrays::Installed()) {
         bool v = s.godraysUpdateEveryNthFrame > 1;
-        if (api.checkbox("God Rays Every Other Frame", &v)) {
+        if (api.checkbox("Reprojected Alternating-Frame God Rays", &v)) {
             s.godraysUpdateEveryNthFrame = v ? 2u : 1u;
             changed = true;
         }
-        Tooltip("Updates the god-ray volume every other frame and reuses it through temporal bilateral upsampling in between.");
-        if (api.textDisabled) api.textDisabled("Rebuilds volumetric god rays every 2nd frame with temporal upsampling.");
+        Tooltip("Rebuilds volumetric god rays every 2nd frame and depth-reprojects them on in-between frames.");
+        if (api.textDisabled) api.textDisabled("Half-rate volumetric accumulation with depth-based temporal reprojection.");
     }
 
     if (disabled && api.endDisabled) api.endDisabled();

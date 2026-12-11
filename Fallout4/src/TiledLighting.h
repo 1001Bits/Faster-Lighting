@@ -5,6 +5,7 @@
 
 namespace fl::tiled {
 bool Install();
+void OnGameDataReady() noexcept;
 bool Installed() noexcept;
 void SetEnabled(bool on) noexcept;
 bool Enabled() noexcept;

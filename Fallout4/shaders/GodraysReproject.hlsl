@@ -64,12 +64,36 @@ float4 ReprojectPS(VSOut input) : SV_TARGET {
     prevVpUv = clamp(prevVpUv, g_uvClampMin, g_uvClampMax);
     float2 prevTexUv = prevVpUv * g_uvScale;
 
+    bool curIsSky = (rawZ >= 0.9999f);
     float prevZ = tPrevDepth.SampleLevel(sPoint, prevTexUv, 0).x;
-    float dExp = 1.0f / max(1.0f - expectedPrevZ, 1e-5f);
-    float dPrev = 1.0f / max(1.0f - prevZ, 1e-5f);
-    float relDiff = abs(dExp - dPrev) / max(dExp, dPrev);
+    bool prevIsSky = (prevZ >= 0.9999f);
 
     float3 gr = tGodrays.SampleLevel(sLinear, prevTexUv, 0).rgb;
+    if (curIsSky) {
+        [branch]
+        if (!prevIsSky) {
+            static const float2 kOffs[8] = {
+                float2(-2.0f, 0.0f), float2(2.0f, 0.0f), float2(0.0f, -2.0f), float2(0.0f, 2.0f),
+                float2(-5.0f, 0.0f), float2(5.0f, 0.0f), float2(0.0f, -5.0f), float2(0.0f, 5.0f),
+            };
+            float2 minTex = g_uvClampMin * g_uvScale;
+            float2 maxTex = g_uvClampMax * g_uvScale;
+            [unroll]
+            for (int i = 0; i < 8; ++i) {
+                float2 candUv = clamp(prevTexUv + kOffs[i] * g_texelSize, minTex, maxTex);
+                if (tPrevDepth.SampleLevel(sPoint, candUv, 0).x >= 0.9999f) {
+                    gr = tGodrays.SampleLevel(sLinear, candUv, 0).rgb;
+                    break;
+                }
+            }
+        }
+        return float4(gr, 1.0f);
+    }
+
+    float dExp = 1.0f / max(1.0f - expectedPrevZ, 1e-5f);
+    float dPrev = 1.0f / max(1.0f - prevZ, 1e-5f);
+    float relDiff = prevIsSky ? 1.0f : (abs(dExp - dPrev) / max(dExp, dPrev));
+
     [branch]
     if (relDiff > 0.15f) {
         static const float2 kOffs[8] = {
@@ -84,6 +108,7 @@ float4 ReprojectPS(VSOut input) : SV_TARGET {
         for (int i = 0; i < 8; ++i) {
             float2 candUv = clamp(prevTexUv + kOffs[i] * g_texelSize, minTex, maxTex);
             float candZ = tPrevDepth.SampleLevel(sPoint, candUv, 0).x;
+            if (candZ >= 0.9999f) continue;
             float dCand = 1.0f / max(1.0f - candZ, 1e-5f);
             float diff = abs(dExp - dCand) / max(dExp, dCand);
             if (diff < bestDiff) {

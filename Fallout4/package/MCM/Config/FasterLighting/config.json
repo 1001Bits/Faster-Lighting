@@ -22,27 +22,27 @@
     },
     {
       "id": "bFusedPass:TiledLighting",
-      "text": "Faster Tiled Lighting",
+      "text": "Single-Pass 2.5D Tiled Lighting",
       "type": "switcher",
-      "help": "Combines Fallout 4's three-pass tiled point-light pass into one faster pass.",
+      "help": "Fuses Fallout 4's three-pass tiled deferred lighting (depth bounds, tile cull, shade) into one compute pass.",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
     },
     {
       "id": "bFastBlur:AmbientOcclusion",
-      "text": "Faster Ambient Occlusion Blur",
+      "text": "Fused Bilateral SAO Blur",
       "type": "switcher",
-      "help": "Combines Fallout 4's two-pass SAO blur into one faster pass.",
+      "help": "Fuses Fallout 4's two-pass H/V SAO blur into a single 2D groupshared compute pass.",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }
     },
     {
       "id": "bEveryOtherFrame:Volumetric",
-      "text": "God Rays Every Other Frame",
+      "text": "Reprojected Alternating-Frame God Rays",
       "type": "switcher",
-      "help": "Updates the god-ray volume every other frame and reuses it through temporal bilateral upsampling in between.",
+      "help": "Rebuilds volumetric god rays every 2nd frame and depth-reprojects them on in-between frames.",
       "valueOptions": {
         "sourceType": "ModSettingBool"
       }

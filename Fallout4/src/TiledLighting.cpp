@@ -29,17 +29,20 @@ struct Sites {
     std::uintptr_t vtableRunSlot;    // VTABLE_BSComputeShader + 0x10 (BSComputeShader::Run)
     std::uintptr_t gRenderer;        // BSGraphics::gRenderer
     std::uintptr_t runComputeShader; // BSGraphics::Renderer::RunComputeShader
+    std::uintptr_t minLightsValue;   // SettingT<INIPrefSettingCollection> iTiledLightingMinLights:Display (+0x08 value, +0x10 name ptr)
 };
 
 // Verified from Combined Ghidra (read-only). NG/AE/VR filled in as mapped.
 constexpr std::array<Sites, 6> kSites{{
-    {REL::Version{1, 10, 163, 0}, 0x309ED88, 0x61E0900, 0x1D100E0},
-    {REL::Version{1, 10, 984, 0}, 0x2704938, 0x3769600, 0x1701EA0},
-    {REL::Version{1, 11, 191, 0}, 0x29120C8, 0x3A0F400, 0x181CB90},
-    {REL::Version{1, 11, 221, 0}, 0x29120D8, 0x3A0F480, 0x181CCB0},
-    {REL::Version{1, 11, 240, 0}, 0x291B888, 0x3A25D00, 0x181D170},
-    {REL::Version{1, 2, 72, 0}, 0x30C0C18, 0x6239340, 0x1D92910},
+    {REL::Version{1, 10, 163, 0}, 0x309ED88, 0x61E0900, 0x1D100E0, 0x38C9428},
+    {REL::Version{1, 10, 984, 0}, 0x2704938, 0x3769600, 0x1701EA0, 0x2D26040},
+    {REL::Version{1, 11, 191, 0}, 0x29120C8, 0x3A0F400, 0x181CB90, 0x2F8CB50},
+    {REL::Version{1, 11, 221, 0}, 0x29120D8, 0x3A0F480, 0x181CCB0, 0x2F8CB90},
+    {REL::Version{1, 11, 240, 0}, 0x291B888, 0x3A25D00, 0x181D170, 0x2F97BE0},
+    {REL::Version{1, 2, 72, 0}, 0x30C0C18, 0x6239340, 0x1D92910, 0x391DC30},
 }};
+
+constexpr std::int32_t kFusedMinLights = 20;
 
 const Sites* SitesFor(REL::Version v) noexcept {
     for (const auto& s : kSites)
@@ -58,6 +61,18 @@ bool shadersReady = false;
 bool installed = false;
 std::atomic<bool> enabled{true};
 std::atomic<std::uint64_t> dispatchCount{0};
+std::int32_t* minLightsPtr = nullptr;
+std::int32_t originalMinLights = 40;
+bool minLightsCaptured = false;
+
+void SyncMinLights(bool on) noexcept {
+    if (!minLightsPtr || !minLightsCaptured) return;
+    if (originalMinLights <= kFusedMinLights) return;
+    const std::int32_t want = on ? kFusedMinLights : originalMinLights;
+    if (*minLightsPtr != want) {
+        *minLightsPtr = want;
+    }
+}
 
 bool EnsureShaders() noexcept {
     if (shadersReady) return true;
@@ -89,9 +104,9 @@ bool EnsureShaders() noexcept {
 }
 
 void ComputeRunThunk(void* self, std::uint32_t tech, std::uint32_t gx, std::uint32_t gy, std::uint32_t gz) {
+    fl::PollMcmChanges();
     const char* name = self ? *reinterpret_cast<const char* const*>(static_cast<const std::uint8_t*>(self) + 0x18) : nullptr;
     if (name && std::strcmp(name, "DFTiledLighting") == 0) {
-        if (tech == 1 || tech == 2) fl::PollMcmChanges();
         if (enabled.load(std::memory_order_relaxed) && rendererRunCS && rendererPtr && EnsureShaders()) {
             // Skip Pass 1 (tech 0: 4x4 depth min/max) and Pass 2 (tech 3..18: NxN tile light cull)
             if (tech == 0 || tech >= 3) return;
@@ -128,6 +143,14 @@ bool Install() {
     if (!originalComputeRun) return false;
     rendererPtr = reinterpret_cast<void*>(base + sites->gRenderer);
     rendererRunCS = reinterpret_cast<RendererRunCSFn>(base + sites->runComputeShader);
+    if (sites->minLightsValue) {
+        const auto* namePtr = *reinterpret_cast<const char* const*>(base + sites->minLightsValue + 8);
+        if (namePtr && std::strcmp(namePtr, "iTiledLightingMinLights:Display") == 0) {
+            minLightsPtr = reinterpret_cast<std::int32_t*>(base + sites->minLightsValue);
+        } else {
+            logger::warn("TiledLighting: iTiledLightingMinLights validation mismatch; leaving threshold untouched");
+        }
+    }
     enabled.store(GetSettings().fusedTiledLighting, std::memory_order_relaxed);
     REL::safe_write(slot, reinterpret_cast<std::uintptr_t>(&ComputeRunThunk));
     installed = true;
@@ -136,8 +159,20 @@ bool Install() {
     return true;
 }
 
+void OnGameDataReady() noexcept {
+    if (!installed || !minLightsPtr || minLightsCaptured) return;
+    originalMinLights = *minLightsPtr;
+    minLightsCaptured = true;
+    const bool on = enabled.load(std::memory_order_relaxed);
+    SyncMinLights(on);
+    logger::info("TiledLighting: iTiledLightingMinLights captured={} active={}", originalMinLights, *minLightsPtr);
+}
+
 bool Installed() noexcept { return installed; }
-void SetEnabled(bool on) noexcept { enabled.store(on, std::memory_order_relaxed); }
+void SetEnabled(bool on) noexcept {
+    enabled.store(on, std::memory_order_relaxed);
+    SyncMinLights(on);
+}
 bool Enabled() noexcept { return enabled.load(std::memory_order_relaxed); }
 std::uint64_t TakeDispatches() noexcept { return dispatchCount.exchange(0, std::memory_order_relaxed); }
 }  // namespace fl::tiled

@@ -162,7 +162,7 @@ bool SaveSettings() {
 
 void InstallMcmWatcher() noexcept {
     if (mcmWatchHandle != INVALID_HANDLE_VALUE) return;
-    if (!GetModuleHandleW(L"mcm.dll") && !GetModuleHandleW(L"F4SEMenuFramework.dll")) return;
+    if (!GetModuleHandleW(L"mcm.dll") && !GetModuleHandleW(L"mcm_vr.dll") && !GetModuleHandleW(L"F4SEMenuFramework.dll")) return;
     const auto mcmDir = DataDir() / L"MCM";
     std::error_code ec;
     if (!std::filesystem::exists(mcmDir, ec)) return;

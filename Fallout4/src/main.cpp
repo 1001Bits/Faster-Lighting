@@ -41,7 +41,7 @@
 
 namespace {
 // One version for F4SEPlugin_Query (read by the 1.10.163 extender) and F4SEPlugin_Version (read by the later ones).
-constexpr REL::Version kPluginVersion{1, 0, 1, 0};
+constexpr REL::Version kPluginVersion{1, 0, 2, 0};
 
 const wchar_t* DetectShaderFramework() noexcept {
     static constexpr const wchar_t* kMods[] = {
@@ -91,6 +91,7 @@ void Message(F4SE::MessagingInterface::Message* message) {
             break;
         case F4SE::MessagingInterface::kGameDataReady:
             if (fl::GetSettings().enabled) {
+                fl::tiled::OnGameDataReady();
                 fl::InstallMcmWatcher();
                 if (fl::GetSettings().census || fl::GetSettings().developmentControls) {
                     fl::frames::Install();
